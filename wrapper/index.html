@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2563eb">
+  <title>Ai Agent 1584</title>
+  <style>
+    :root {
+      /* ปรับความสูงแถบแบนเนอร์ Google Apps Script (ปกติ ~24px, ตั้งเป็น 0px หากไม่ต้องการเลื่อน) */
+      --gas-banner-offset: 24px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .loader-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .loader-sub {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Fullscreen Iframe Wrapper */
+    .frame-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #appFrame {
+      position: absolute;
+      top: calc(var(--gas-banner-offset) * -1);
+      left: 0;
+      width: 100%;
+      height: calc(100vh + var(--gas-banner-offset));
+      height: calc(100dvh + var(--gas-banner-offset));
+      border: none;
+      display: block;
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loader" aria-label="กำลังโหลดแอปพลิเคชัน">
+    <div class="spinner"></div>
+    <div class="loader-title">Ai Agent 1584</div>
+    <div class="loader-sub">กำลังเชื่อมต่อระบบ...</div>
+  </div>
+
+  <!-- Fullscreen GAS Web App Iframe -->
+  <div class="frame-container">
+    <iframe
+      id="appFrame"
+      src="https://script.google.com/macros/s/AKfycbxf0opYDMwr2oxEFlnblJluFReEd5UIXreGxP-BFk7GR9xKuDpy8JAHJxXpTylKD97k/exec"
+      title="Ai Agent 1584"
+      allow="fullscreen"
+      allowfullscreen
+      scrolling="yes"
+      referrerpolicy="no-referrer-when-downgrade">
+    </iframe>
+  </div>
+
+  <script>
+    (function () {
+      var loader = document.getElementById('loader');
+      var frame = document.getElementById('appFrame');
+      var hidden = false;
+
+      function hideLoader() {
+        if (hidden) return;
+        hidden = true;
+        loader.classList.add('fade-out');
+        setTimeout(function () {
+          loader.style.display = 'none';
+        }, 500);
+      }
+
+      frame.addEventListener('load', hideLoader);
+
+      // Fallback กรณีโหลดช้าหรืออีเวนต์ load ไม่ทำงาน
+      setTimeout(hideLoader, 10000);
+    })();
+  </script>
+</body>
+</html>

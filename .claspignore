@@ -1,0 +1,10 @@
+node_modules/**
+.clasp.json
+.clasp.json.example
+.claspignore
+.gitignore
+package.json
+package-lock.json
+README.md
+ARCHITECTURE.md
+wrapper/**

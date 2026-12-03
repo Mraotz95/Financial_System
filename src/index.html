@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบรายรับ-รายจ่ายส่วนตัว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <?!= include('styles'); ?>
+</head>
+<body class="min-h-screen pb-20 md:pb-0">
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-2xl px-6 py-5 shadow-xl flex items-center gap-3">
+      <div class="w-6 h-6 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loadingText" class="text-sm font-medium text-slate-700">กำลังโหลดข้อมูล...</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
+
+  <div class="flex min-h-screen">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
+      <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          ฿
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-800 text-sm leading-tight">รายรับ-รายจ่าย</h1>
+          <p class="text-xs text-slate-400">Personal Bucket Finance</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition">
+          <span>📊</span><span>แดชบอร์ด</span>
+        </button>
+        <button onclick="switchTab('income')" data-tab="income" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition">
+          <span>💰</span><span>ชีตรายรับ</span>
+        </button>
+        <button onclick="switchTab('buckets')" data-tab="buckets" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition">
+          <span>🗂️</span><span>ชีตรายจ่าย (แยกหมวด)</span>
+        </button>
+        <button onclick="switchTab('recurring')" data-tab="recurring" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition">
+          <span>🔁</span><span>รายการประจำ</span>
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition">
+          <span>⚙️</span><span>ตั้งค่า & ตัวเลือก</span>
+        </button>
+        <button onclick="switchTab('logs')" data-tab="logs" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition">
+          <span>📜</span><span>ประวัติ Log</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-100 space-y-2">
+        <button onclick="openTxModal('EXPENSE')" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium shadow-sm transition flex items-center justify-center gap-2">
+          <span>+</span><span>บันทึกรายการ</span>
+        </button>
+        <a id="sheetLinkDesktop" href="#" target="_blank" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5">
+          <span>📄</span><span>เปิด Google Sheet</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 md:pl-64 flex flex-col min-w-0">
+      <!-- Mobile Top Header -->
+      <header class="md:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">฿</div>
+          <div>
+            <h1 id="mobilePageTitle" class="font-bold text-slate-800 text-sm">แดชบอร์ด</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="sheetLinkMobile" href="#" target="_blank" class="px-2.5 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-medium">Sheet</a>
+          <button onclick="refreshCurrentView()" class="p-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs">🔄</button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <!-- TAB: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-section space-y-6 animate-fade-in">
+          <!-- Filter Bar -->
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">ภาพรวมการเงิน</h2>
+              <p class="text-xs text-slate-500">ติดตามรายรับ จัดสรรงบเข้าแต่ละชีต และควบคุมงบประมาณ</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filterMode" onchange="onFilterModeChange()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
+                <option value="month">รายเดือน</option>
+                <option value="year">รายปี</option>
+                <option value="custom">กำหนดช่วงวันที่</option>
+                <option value="all">ทั้งหมด</option>
+              </select>
+              <input id="filterMonth" type="month" onchange="loadDashboard()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
+              <input id="filterYear" type="number" min="2020" max="2099" onchange="loadDashboard()" class="hidden w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
+              <div id="filterCustomWrap" class="hidden flex items-center gap-1.5">
+                <input id="filterStartDate" type="date" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700">
+                <span class="text-slate-400 text-xs">-</span>
+                <input id="filterEndDate" type="date" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700">
+                <button onclick="loadDashboard()" class="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-medium">ดูผล</button>
+              </div>
+              <button onclick="openTxModal('ALLOCATE')" class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-sm font-medium transition">
+                + แบ่งงบเข้าหมวด
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-slate-500">รายรับช่วงนี้</span>
+                <span class="text-emerald-600 text-sm">💰</span>
+              </div>
+              <div id="kpiIncome" class="text-xl md:text-2xl font-bold text-emerald-600">฿0</div>
+              <div id="kpiIncomeCompare" class="text-[11px] text-slate-400 mt-1">-</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-slate-500">ใช้จ่ายจริงช่วงนี้</span>
+                <span class="text-rose-500 text-sm">💸</span>
+              </div>
+              <div id="kpiSpent" class="text-xl md:text-2xl font-bold text-rose-600">฿0</div>
+              <div id="kpiSpentCompare" class="text-[11px] text-slate-400 mt-1">-</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-slate-500">รายรับรอจัดสรร</span>
+                <span class="text-blue-600 text-sm">📥</span>
+              </div>
+              <div id="kpiUnallocated" class="text-xl md:text-2xl font-bold text-blue-600">฿0</div>
+              <div class="text-[11px] text-slate-400 mt-1">รายรับรวม - ที่แบ่งเข้าหมวดแล้ว</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-slate-500">เงินที่แบ่งไว้ทั้งหมด</span>
+                <span class="text-indigo-600 text-sm">🗂️</span>
+              </div>
+              <div id="kpiAllocated" class="text-xl md:text-2xl font-bold text-indigo-600">฿0</div>
+              <div id="kpiAllocatedPeriod" class="text-[11px] text-slate-400 mt-1">-</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-slate-500">เงินที่เติมคงเหลือทั้งหมด</span>
+                <span class="text-teal-600 text-sm">💳</span>
+              </div>
+              <div id="kpiBucketRemaining" class="text-xl md:text-2xl font-bold text-teal-600">฿0</div>
+              <div class="text-[11px] text-slate-400 mt-1">ยอดที่เติม - ยอดที่จ่ายออกทุกชีต</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-slate-500">เงินเก็บสะสม</span>
+                <span class="text-emerald-600 text-sm">🐷</span>
+              </div>
+              <div id="kpiSavings" class="text-xl md:text-2xl font-bold text-emerald-600">฿0</div>
+              <div id="kpiSavingsPeriod" class="text-[11px] text-slate-400 mt-1">-</div>
+            </div>
+          </div>
+
+          <!-- Category Buckets & Monthly Budget Progress -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-slate-800 text-base">ยอดคงเหลือแต่ละชีต & งบประมาณรายเดือน</h3>
+                <span id="totalBucketsBadge" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold">รวมคงเหลือ ฿0</span>
+              </div>
+              <button onclick="switchTab('settings')" class="text-xs text-blue-600 hover:underline">ตั้งค่างบประมาณ →</button>
+            </div>
+            <div id="bucketCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"></div>
+          </div>
+
+          <!-- Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-4 md:p-5 card-shadow border border-slate-100">
+              <h3 class="font-bold text-slate-800 text-sm mb-3">สัดส่วนรายจ่ายตามหมวดหมู่</h3>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="expensePieChart"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 md:p-5 card-shadow border border-slate-100">
+              <h3 class="font-bold text-slate-800 text-sm mb-3">เปรียบเทียบ จัดสรรงบ vs ใช้จ่ายจริง vs งบที่ตั้งไว้</h3>
+              <div class="h-64">
+                <canvas id="budgetBarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="bg-white rounded-2xl p-4 md:p-5 card-shadow border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-slate-800 text-sm">รายการเคลื่อนไหวล่าสุด</h3>
+              <span id="recentCountBadge" class="text-xs text-slate-400"></span>
+            </div>
+            <div id="recentTransactionsList" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- TAB: INCOME SHEET -->
+        <section id="tab-income" class="tab-section hidden space-y-4 animate-fade-in">
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">ชีตรายรับ</h2>
+              <p class="text-xs text-slate-500">บันทึกรายได้ทั้งหมด ก่อนแบ่งจัดสรรเข้าชีตรายจ่ายต่างๆ</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-xl text-sm font-semibold">
+                รวม: <span id="incomeSheetTotal">฿0</span>
+              </div>
+              <button onclick="openTxModal('INCOME')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition">
+                + เพิ่มรายรับ
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+            <div class="mb-3">
+              <input id="incomeSearch" type="text" oninput="renderIncomeList()" placeholder="ค้นหารายรับ (หมวดหมู่, รายละเอียด, ช่องทาง)..." class="w-full sm:w-80 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+            </div>
+            <div id="incomeListContainer" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- TAB: EXPENSE BUCKET SHEETS -->
+        <section id="tab-buckets" class="tab-section hidden space-y-4 animate-fade-in">
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-slate-800">ชีตรายจ่ายแยกตามหมวดหมู่</h2>
+                <p class="text-xs text-slate-500">เลือกชีตหมวดหมู่เพื่อดูยอดเติมงบ รายจ่าย และยอดคงเหลือในซอง</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="openTxModal('ALLOCATE', state.selectedBucketSheet)" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-medium">
+                  + เติมงบเข้าหมวดนี้
+                </button>
+                <button onclick="openTxModal('EXPENSE', state.selectedBucketSheet)" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-medium">
+                  - จ่ายออกจากหมวดนี้
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div id="bucketSelectorPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Bucket Totals -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+              <div class="text-xs text-slate-500">เติมงบสะสม</div>
+              <div id="bucketTotalAllocated" class="text-base sm:text-xl font-bold text-blue-600 mt-0.5">฿0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+              <div class="text-xs text-slate-500">จ่ายออกสะสม</div>
+              <div id="bucketTotalSpent" class="text-base sm:text-xl font-bold text-rose-600 mt-0.5">฿0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+              <div class="text-xs text-slate-500">คงเหลือในชีต</div>
+              <div id="bucketCurrentBalance" class="text-base sm:text-xl font-bold text-emerald-600 mt-0.5">฿0</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+            <div class="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <input id="bucketSearch" type="text" oninput="renderBucketList()" placeholder="ค้นหารายการในชีตนี้..." class="w-full sm:w-80 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <select id="bucketTypeFilter" onchange="renderBucketList()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                <option value="ALL">ทุกประเภท (เติมงบ + จ่ายออก)</option>
+                <option value="ALLOCATE">เฉพาะเติมงบ</option>
+                <option value="EXPENSE">เฉพาะจ่ายออก</option>
+              </select>
+            </div>
+            <div id="bucketListContainer" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- TAB: RECURRING -->
+        <section id="tab-recurring" class="tab-section hidden space-y-4 animate-fade-in">
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">รายการประจำรายเดือน</h2>
+              <p class="text-xs text-slate-500">ตั้งค่าค่าใช้จ่ายหรือการแบ่งงบที่เกิดซ้ำทุกเดือน เพื่อกดบันทึกได้ในคลิกเดียว</p>
+            </div>
+            <button onclick="openRecurringModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium">
+              + เพิ่มรายการประจำ
+            </button>
+          </div>
+
+          <div id="recurringListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- TAB: SETTINGS -->
+        <section id="tab-settings" class="tab-section hidden space-y-6 animate-fade-in">
+          <!-- Categories & Budgets -->
+          <div class="bg-white rounded-2xl p-4 md:p-5 card-shadow border border-slate-100 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">หมวดหมู่รายจ่าย & งบประมาณรายเดือน</h2>
+                <p class="text-xs text-slate-500">ปรับงบประมาณรายเดือน หรือเพิ่มหมวดหมู่ใหม่ (ระบบจะสร้างชีตใหม่ให้อัตโนมัติ)</p>
+              </div>
+              <button onclick="openCategoryModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-medium">
+                + เพิ่มหมวดหมู่ใหม่
+              </button>
+            </div>
+            <div id="settingsCategoriesList" class="divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- Dropdown Options -->
+          <div class="bg-white rounded-2xl p-4 md:p-5 card-shadow border border-slate-100 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">จัดการตัวเลือก Dropdown</h2>
+                <p class="text-xs text-slate-500">เพิ่ม แก้ไข หรือลบ หมวดหมู่ย่อย ช่องทางการชำระ และหมวดหมู่รายรับ</p>
+              </div>
+              <button onclick="openOptionModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-medium">
+                + เพิ่มตัวเลือก
+              </button>
+            </div>
+
+            <div class="flex gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
+              <button onclick="switchOptionGroup('SUBCATEGORY')" data-optgroup="SUBCATEGORY" class="opt-group-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-600">หมวดหมู่ย่อยรายจ่าย</button>
+              <button onclick="switchOptionGroup('PAYMENT_METHOD')" data-optgroup="PAYMENT_METHOD" class="opt-group-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">ช่องทางการชำระ / รับเงิน</button>
+              <button onclick="switchOptionGroup('INCOME_CATEGORY')" data-optgroup="INCOME_CATEGORY" class="opt-group-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">หมวดหมู่รายรับ</button>
+            </div>
+
+            <div id="settingsOptionsList" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- TAB: AUDIT LOGS -->
+        <section id="tab-logs" class="tab-section hidden space-y-4 animate-fade-in">
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">ประวัติการดำเนินการ (Audit Log)</h2>
+              <p class="text-xs text-slate-500">บันทึกทุกการเพิ่ม แก้ไข ลบ แบ่งงบ และตั้งค่าระบบ</p>
+            </div>
+            <button onclick="loadLogs()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-medium text-slate-700">รีเฟรช</button>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+            <div id="logsListContainer" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around py-1.5 px-1">
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-nav-item active flex flex-col items-center py-1 px-2 text-[11px] text-slate-500">
+      <span class="text-lg">📊</span><span>ภาพรวม</span>
+    </button>
+    <button onclick="switchTab('buckets')" data-tab="buckets" class="mobile-nav-item flex flex-col items-center py-1 px-2 text-[11px] text-slate-500">
+      <span class="text-lg">🗂️</span><span>ชีตหมวด</span>
+    </button>
+    <button onclick="openTxModal('EXPENSE')" class="flex items-center justify-center w-12 h-12 -mt-5 rounded-full bg-blue-600 text-white shadow-lg text-2xl font-bold">
+      +
+    </button>
+    <button onclick="switchTab('recurring')" data-tab="recurring" class="mobile-nav-item flex flex-col items-center py-1 px-2 text-[11px] text-slate-500">
+      <span class="text-lg">🔁</span><span>ประจำ</span>
+    </button>
+    <button onclick="switchTab('settings')" data-tab="settings" class="mobile-nav-item flex flex-col items-center py-1 px-2 text-[11px] text-slate-500">
+      <span class="text-lg">⚙️</span><span>ตั้งค่า</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT TRANSACTION -->
+  <div id="txModal" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-fade-in max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="txModalTitle" class="font-bold text-slate-800">บันทึกรายการ</h3>
+        <button onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="txForm" onsubmit="submitTxForm(event)" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="txEditId">
+        <input type="hidden" id="txEditOriginalSheet">
+
+        <!-- Kind Switcher -->
+        <div id="txKindTabs" class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+          <button type="button" onclick="setTxModalKind('EXPENSE')" data-kind="EXPENSE" class="tx-kind-btn py-2 rounded-lg text-xs font-semibold transition">💸 จ่ายออก</button>
+          <button type="button" onclick="setTxModalKind('ALLOCATE')" data-kind="ALLOCATE" class="tx-kind-btn py-2 rounded-lg text-xs font-semibold transition">📥 เติมงบเข้าหมวด</button>
+          <button type="button" onclick="setTxModalKind('INCOME')" data-kind="INCOME" class="tx-kind-btn py-2 rounded-lg text-xs font-semibold transition">💰 รายรับ</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">วันที่</label>
+            <input id="txDate" type="date" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+            <input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+          </div>
+        </div>
+
+        <div id="txSheetGroup">
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชีตหมวดหมู่</label>
+          <select id="txSheetName" onchange="populateTxSubcategories()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        </div>
+
+        <div id="txSubcategoryGroup">
+          <div class="flex items-center justify-between mb-1">
+            <label id="txSubcategoryLabel" class="text-xs font-medium text-slate-600">หมวดย่อย / รายการ</label>
+            <button type="button" onclick="quickAddOptionFromTx()" class="text-[11px] text-blue-600 hover:underline">+ เพิ่มตัวเลือกใหม่</button>
+          </div>
+          <select id="txSubcategory" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ช่องทางการชำระ / รับเงิน</label>
+          <select id="txPaymentMethod" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียดเพิ่มเติม / หมายเหตุ</label>
+          <input id="txDescription" type="text" placeholder="เช่น เติมน้ำมัน ปตท., ซื้อนมลูก..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('txModal')" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium">ยกเลิก</button>
+          <button type="submit" class="flex-2 w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm">บันทึกรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CATEGORY & BUDGET -->
+  <div id="categoryModal" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="catModalTitle" class="font-bold text-slate-800">เพิ่ม/แก้ไขหมวดหมู่</h3>
+        <button onclick="closeModal('categoryModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form onsubmit="submitCategoryForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="catEditId">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อหมวดหมู่ (และชื่อชีต)</label>
+          <input id="catName" type="text" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">งบประมาณรายเดือน (บาท)</label>
+            <input id="catBudget" type="number" min="0" step="100" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">สีประจำหมวด</label>
+            <input id="catColor" type="color" value="#3b82f6" class="w-full h-10 p-1 bg-slate-50 border border-slate-200 rounded-xl">
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700">
+          <input id="catIsSavings" type="checkbox" class="rounded">
+          <span>นับเป็นหมวดเงินเก็บสะสม (Savings)</span>
+        </label>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('categoryModal')" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DROPDOWN OPTION -->
+  <div id="optionModal" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="optModalTitle" class="font-bold text-slate-800">เพิ่ม/แก้ไขตัวเลือก</h3>
+        <button onclick="closeModal('optionModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form onsubmit="submitOptionForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="optEditId">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">กลุ่มตัวเลือก</label>
+          <select id="optGroup" onchange="toggleOptParentVisibility()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+            <option value="SUBCATEGORY">หมวดหมู่ย่อยรายจ่าย</option>
+            <option value="PAYMENT_METHOD">ช่องทางการชำระ / รับเงิน</option>
+            <option value="INCOME_CATEGORY">หมวดหมู่รายรับ</option>
+          </select>
+        </div>
+        <div id="optParentWrap">
+          <label class="block text-xs font-medium text-slate-600 mb-1">อยู่ภายใต้หมวดหมู่รายจ่าย</label>
+          <select id="optParent" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อตัวเลือก</label>
+          <input id="optLabel" type="text" required placeholder="เช่น ค่ายา, ค่าทางด่วน, TrueMoney" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('optionModal')" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECURRING ITEM -->
+  <div id="recurringModal" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="recModalTitle" class="font-bold text-slate-800">เพิ่ม/แก้ไขรายการประจำ</h3>
+        <button onclick="closeModal('recurringModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form onsubmit="submitRecurringForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="recEditId">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ประเภท</label>
+            <select id="recType" onchange="populateRecSubcategories()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <option value="EXPENSE">จ่ายออก</option>
+              <option value="ALLOCATE">เติมงบเข้าหมวด</option>
+              <option value="INCOME">รายรับ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ครบกำหนด (1-31)</label>
+            <input id="recDueDay" type="number" min="1" max="31" value="1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+          </div>
+        </div>
+        <div id="recCatWrap">
+          <label class="block text-xs font-medium text-slate-600 mb-1">หมวดหมู่ (ชีต)</label>
+          <select id="recCategory" onchange="populateRecSubcategories()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">หมวดหมู่ย่อย</label>
+          <select id="recSubcategory" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+            <input id="recAmount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ช่องทางชำระ</label>
+            <select id="recPayment" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียด</label>
+          <input id="recDescription" type="text" placeholder="เช่น ค่างวดรถประจำเดือน" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('recurringModal')" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    window.__INITIAL_DATA__ = <?!= initialDataJson ?>;
+  </script>
+  <?!= include('app'); ?>
+</body>
+</html>

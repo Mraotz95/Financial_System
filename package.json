@@ -1,0 +1,14 @@
+{
+  "name": "personal-budget-gas-webapp",
+  "version": "1.0.0",
+  "description": "Personal Income & Expense Bucket Web App on Google Apps Script + Google Sheets",
+  "private": true,
+  "scripts": {
+    "clasp:login": "clasp login",
+    "clasp:create": "clasp create --type sheets --title \"ระบบรายรับ-รายจ่ายส่วนตัว\" --rootDir src",
+    "clasp:push": "clasp push",
+    "clasp:pull": "clasp pull",
+    "clasp:deploy": "clasp deploy -d \"Production\"",
+    "clasp:open": "clasp open"
+  }
+}
